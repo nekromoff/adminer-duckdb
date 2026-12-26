@@ -359,6 +359,17 @@ if (isset($_GET["duckdb"])) {
 				return $idf;
 			}
 
+			/** Get regular expression matching the start of a comment or a quoted string or identifier, used by Adminer 6.3.4+ to split queries */
+			function quoteStart(): string {
+				// E'' and $$ $$ or $tag$ $tag$ besides the common '', "", -- and /* */
+				return "(?<![\\w\$\x80-\xFF])[eE]'|\\\$(?:[a-zA-Z]\\w*)?\\\$|" . parent::quoteStart();
+			}
+
+			/** Get regular expression matching the end of what quoteStart() found, with escape sequences in the first group */
+			function quoteEnd(string $start): string {
+				return (preg_match("~^e'~i", $start) ? "'|(\\\\.)" : parent::quoteEnd($start));
+			}
+
 			function support($feature) {
 				// No triggers, no stored routines, no foreign-key introspection via PRAGMA in DuckDB.
 				return preg_match('~^(columns|database|drop_col|dump|indexes|sql|table|view)$~', $feature);
